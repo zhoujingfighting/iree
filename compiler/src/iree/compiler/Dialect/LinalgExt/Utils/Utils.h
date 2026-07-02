@@ -282,5 +282,15 @@ bool isPureBatchMatmul(Operation *op);
 /// Returns true if the given linalg op represents a transpose.
 bool isaTransposeOpInterface(linalg::LinalgOp linalgOp);
 
+/// Creates the init tensor (tensor.empty) for a transpose with the given
+/// permutation applied to the source's shape.
+Value createTransposeInit(OpBuilder &builder, Value source,
+                          ArrayRef<int64_t> perm);
+
+/// Creates a linalg.transpose of |source| with the given |perm|. If
+/// |source| is defined by a tensor.empty, produces a permuted empty directly
+/// instead of creating a transpose op.
+Value createTranspose(OpBuilder &builder, Value source, ArrayRef<int64_t> perm);
+
 } // namespace mlir::iree_compiler::IREE::LinalgExt
 #endif // IREE_COMPILER_DIALECT_LINALGEXT_UTILS_UTILS_H_

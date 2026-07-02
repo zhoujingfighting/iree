@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 #include "iree/compiler/Dialect/Flow/Transforms/RegionOpUtils.h"
+#include "iree/compiler/Dialect/LinalgExt/Utils/Utils.h"
 #include "iree/compiler/GlobalOptimization/Passes.h"
 #include "llvm/ADT/STLExtras.h"
 #include "mlir/Dialect/Linalg/IR/Linalg.h"
@@ -20,20 +21,6 @@ namespace mlir::iree_compiler::GlobalOptimization {
 #include "iree/compiler/GlobalOptimization/Passes.h.inc"
 
 namespace {
-
-static Value createTranspose(OpBuilder &builder, Value source,
-                             SmallVector<int64_t> perm) {
-  SmallVector<OpFoldResult> mixedSizes =
-      tensor::getMixedSizes(builder, source.getLoc(), source);
-  applyPermutationToVector(mixedSizes, perm);
-  Type elemType = cast<RankedTensorType>(source.getType()).getElementType();
-  Value empty =
-      tensor::EmptyOp::create(builder, source.getLoc(), mixedSizes, elemType)
-          .getResult();
-  return linalg::TransposeOp::create(builder, source.getLoc(), source, empty,
-                                     perm)
-      ->getResult(0);
-}
 
 // Transposes the concatenation dimension to happen along the outer most
 // non-unit dim of the inputs. The idea is that outer dim concatenations
@@ -70,7 +57,8 @@ struct TransposeInnerConcatenation : OpRewritePattern<tensor::ConcatOp> {
         concatOp.getRank(), {dim}, {outerMostNonUnitDim});
     SmallVector<Value> transposedInputs;
     for (auto input : concatOp.getInputs()) {
-      transposedInputs.push_back(createTranspose(rewriter, input, permutation));
+      transposedInputs.push_back(
+          IREE::LinalgExt::createTranspose(rewriter, input, permutation));
     }
 
     SmallVector<int64_t> newShape = applyPermutation(concatShape, permutation);
@@ -80,7 +68,8 @@ struct TransposeInnerConcatenation : OpRewritePattern<tensor::ConcatOp> {
         tensor::ConcatOp::create(rewriter, concatOp.getLoc(), newConcatType,
                                  /*dim=*/outerMostNonUnitDim, transposedInputs);
     auto invPerm = invertPermutationVector(permutation);
-    Value transposedConcat = createTranspose(rewriter, newConcat, invPerm);
+    Value transposedConcat =
+        IREE::LinalgExt::createTranspose(rewriter, newConcat, invPerm);
     rewriter.replaceOp(concatOp, transposedConcat);
     return success();
   }

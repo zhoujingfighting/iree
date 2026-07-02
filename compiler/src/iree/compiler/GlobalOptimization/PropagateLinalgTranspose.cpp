@@ -51,36 +51,6 @@ static bool isIdentityPermutation(ArrayRef<int64_t> perm) {
   return true;
 }
 
-// Constructs a transpose of the given tensor and permutation.
-static Value createTransposeInit(OpBuilder &builder, Value source,
-                                 ArrayRef<int64_t> perm) {
-  SmallVector<OpFoldResult> mixedSizes =
-      tensor::getMixedSizes(builder, source.getLoc(), source);
-  applyPermutationToVector(mixedSizes, perm);
-  Type elemType = cast<RankedTensorType>(source.getType()).getElementType();
-  Value empty =
-      tensor::EmptyOp::create(builder, source.getLoc(), mixedSizes, elemType)
-          .getResult();
-  return empty;
-}
-
-// Constructs a transpose of the given tensor and permutation,
-// or produces a transposed version of the producing tensor.empty op.
-static Value createTranspose(OpBuilder &builder, Value source,
-                             ArrayRef<int64_t> perm) {
-  if (auto empty = source.getDefiningOp<tensor::EmptyOp>()) {
-    Type elementType = empty.getType().getElementType();
-    SmallVector<OpFoldResult> mixedSizes = empty.getMixedSizes();
-    applyPermutationToVector(mixedSizes, perm);
-    return tensor::EmptyOp::create(builder, empty.getLoc(), mixedSizes,
-                                   elementType);
-  }
-  Value empty = createTransposeInit(builder, source, perm);
-  return linalg::TransposeOp::create(builder, source.getLoc(), source, empty,
-                                     perm)
-      ->getResult(0);
-}
-
 static RankedTensorType getPermutedTensorType(RankedTensorType type,
                                               SmallVector<int64_t> perm) {
   SmallVector<int64_t> permutedShape = applyPermutation(type.getShape(), perm);
@@ -228,7 +198,7 @@ public:
     // 1. Get the transposed init of the generic.
     Value init = genericOp.getDpsInits()[resultIndex];
     SmallVector<Value> inits = genericOp.getDpsInits();
-    Value newInit = createTranspose(rewriter, init, perm);
+    Value newInit = IREE::LinalgExt::createTranspose(rewriter, init, perm);
     inits[resultIndex] = newInit;
 
     SmallVector<Type> resultTypes(genericOp->getResultTypes());
@@ -360,8 +330,8 @@ public:
       newReassociations.push_back(newReassoc);
     }
 
-    Value newTranspose =
-        createTranspose(rewriter, collapseOp.getSrc(), newPerm);
+    Value newTranspose = IREE::LinalgExt::createTranspose(
+        rewriter, collapseOp.getSrc(), newPerm);
     Value newReshape = tensor::CollapseShapeOp::create(
         rewriter, collapseOp.getLoc(), transposeOp.getResultTypes()[0],
         newTranspose, newReassociations);
@@ -406,8 +376,8 @@ public:
 
     Value transposedSource = producer.getInput();
     if (!isIdentityPermutation(composedPerm)) {
-      transposedSource =
-          createTranspose(rewriter, transposedSource, composedPerm);
+      transposedSource = IREE::LinalgExt::createTranspose(
+          rewriter, transposedSource, composedPerm);
     }
     rewriter.replaceOp(consumer, transposedSource);
     return success();
@@ -503,7 +473,8 @@ public:
         offsets, sizes, strides);
     // Transpose back to the original slice.
     if (!isIdentityPermutation(rankReducedPerm)) {
-      slice = createTranspose(rewriter, slice, rankReducedPerm);
+      slice =
+          IREE::LinalgExt::createTranspose(rewriter, slice, rankReducedPerm);
     }
     rewriter.replaceOp(extractOp, slice);
     return success();
@@ -585,7 +556,7 @@ public:
         rewriter, expandOp.getLoc(), expandedType, transposeOp.getInput(),
         newReassociations, permutedOutputShape);
     Value originalReshape =
-        createTranspose(rewriter, transposedReshape, newPerm);
+        IREE::LinalgExt::createTranspose(rewriter, transposedReshape, newPerm);
     rewriter.replaceOp(expandOp, originalReshape);
     return success();
   }
@@ -633,8 +604,8 @@ public:
     rewriter.cloneRegionBefore(padOp.getRegion(), newPadOp.getRegion(),
                                newPadOp.getRegion().begin());
 
-    Value newTransposeOp =
-        createTranspose(rewriter, newPadOp, transposeOp.getPermutation());
+    Value newTransposeOp = IREE::LinalgExt::createTranspose(
+        rewriter, newPadOp, transposeOp.getPermutation());
     rewriter.replaceOp(padOp, newTransposeOp);
     return success();
   }
@@ -865,8 +836,8 @@ public:
     auto invPerm = invertPermutationVector(perm);
 
     // Create a new empty init for the transposed generic.
-    Value newInit =
-        createTransposeInit(rewriter, genericOp.getDpsInits()[0], invPerm);
+    Value newInit = IREE::LinalgExt::createTransposeInit(
+        rewriter, genericOp.getDpsInits()[0], invPerm);
 
     // We do not need to update iterator types because this is an elementwise
     // op. We just need to update the indexing maps of all other input operands
@@ -884,8 +855,9 @@ public:
         mlir::clone(rewriter, genericOp, newInit.getType(), newOperands);
     newGenericOp.setIndexingMapsAttr(
         rewriter.getAffineMapArrayAttr(indexingMaps));
-    rewriter.replaceOp(
-        genericOp, createTranspose(rewriter, newGenericOp->getResult(0), perm));
+    rewriter.replaceOp(genericOp,
+                       IREE::LinalgExt::createTranspose(
+                           rewriter, newGenericOp->getResult(0), perm));
     return success();
   }
 };
@@ -937,11 +909,12 @@ public:
           genericOp, "no single transposable input operand");
     }
 
-    Value newTranspose = createTranspose(rewriter, inputOperand->get(), perm);
+    Value newTranspose =
+        IREE::LinalgExt::createTranspose(rewriter, inputOperand->get(), perm);
 
     // Create a new empty init for the transposed generic.
-    Value newInit =
-        createTransposeInit(rewriter, genericOp.getDpsInits()[0], perm);
+    Value newInit = IREE::LinalgExt::createTransposeInit(
+        rewriter, genericOp.getDpsInits()[0], perm);
 
     SmallVector<Value> newOperands = genericOp->getOperands();
     newOperands[inputOperand->getOperandNumber()] = newTranspose;

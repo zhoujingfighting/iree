@@ -4,6 +4,7 @@
 // See https://llvm.org/LICENSE.txt for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+#include "iree/compiler/Dialect/LinalgExt/Utils/Utils.h"
 #include "iree/compiler/Dialect/TensorExt/IR/TensorExtOps.h"
 #include "iree/compiler/Preprocessing/Common/Passes.h"
 #include "llvm/ADT/SmallVector.h"
@@ -39,19 +40,6 @@ static AffineMap applyPermutationToResults(AffineMap map,
   return AffineMap::get(numDims, map.getNumSymbols(), exprs, map.getContext());
 }
 
-static Value createTransposeOp(RewriterBase &rewriter, Location loc,
-                               Value tensor, ArrayRef<int64_t> perm) {
-  SmallVector<OpFoldResult> dimSizes =
-      tensor::getMixedSizes(rewriter, loc, tensor);
-  applyPermutationToVector(dimSizes, perm);
-
-  auto tensorType = cast<RankedTensorType>(tensor.getType());
-  auto emptyTensor = tensor::EmptyOp::create(rewriter, loc, dimSizes,
-                                             tensorType.getElementType());
-  return linalg::TransposeOp::create(rewriter, loc, tensor, emptyTensor, perm)
-      .getResult()[0];
-}
-
 static LogicalResult
 convertConvFilterToTargetLayout(linalg::Conv2DNhwcHwcfOp convOp,
                                 RewriterBase &rewriter,
@@ -67,7 +55,8 @@ convertConvFilterToTargetLayout(linalg::Conv2DNhwcHwcfOp convOp,
   AffineMap outputMap = convOp.getIndexingMapsArray()[2];
 
   AffineMap transposedFilterMap = applyPermutationToResults(filterMap, perm);
-  Value transposedFilter = createTransposeOp(rewriter, loc, filter, perm);
+  Value transposedFilter =
+      IREE::LinalgExt::createTranspose(rewriter, filter, perm);
 
   SmallVector<utils::IteratorType> iterators = convOp.getIteratorTypesArray();
 
@@ -236,7 +225,8 @@ struct ConvertGenericFilterToFhwc : OpRewritePattern<linalg::GenericOp> {
     Location loc = linalgOp.getLoc();
 
     AffineMap transposedFilterMap = applyPermutationToResults(filterMap, perm);
-    Value transposedFilter = createTransposeOp(rewriter, loc, filterVal, perm);
+    Value transposedFilter =
+        IREE::LinalgExt::createTranspose(rewriter, filterVal, perm);
 
     // Insert compute_barrier.start to avoid propagation of reshape ops and
     // undesirable fusion.

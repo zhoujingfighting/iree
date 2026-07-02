@@ -71,8 +71,8 @@ class CompilerToolError(Exception):
     def __init__(self, process: subprocess.CompletedProcess):
         try:
             errs = process.stderr.decode("utf-8")
-        except:
-            errs = str(process.stderr)  # Decode error or other: best we can do.
+        except (UnicodeDecodeError, AttributeError):
+            errs = str(process.stderr)
 
         tool_name = os.path.basename(process.args[0])
         super().__init__(

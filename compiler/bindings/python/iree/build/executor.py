@@ -183,7 +183,7 @@ class Executor:
                 scheduler.build()
         except KeyboardInterrupt:
             raise
-        except:
+        except Exception:
             # This catches truly unhandled exceptions (not just build action failures,
             # which are noted in the graph). Eagerly print the exception so that it
             # doesn't get swallowed waiting for shutdown.

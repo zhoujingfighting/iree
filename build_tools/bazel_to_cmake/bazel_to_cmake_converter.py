@@ -14,6 +14,7 @@ See bazel_to_cmake.py for usage.
 # pylint: disable=exec-used
 
 import itertools
+import logging
 import re
 import os
 
@@ -586,8 +587,12 @@ class BuildFileFunctions(object):
                     # reference native.glob() and other unavailable builtins.
                     if name not in self._exec_namespace:
                         self._exec_namespace[name] = namespace[name]
-        except Exception:
-            pass  # .bzl uses Starlark features — fall back to no-op.
+        except Exception as e:
+            logging.debug(
+                "Failed to load .bzl file %s (Starlark features not supported): %s",
+                abs_path,
+                e,
+            )
 
     def package(self, **kwargs):
         pass

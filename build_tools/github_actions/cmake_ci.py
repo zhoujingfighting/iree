@@ -139,7 +139,7 @@ def invoke_generate():
     try:
         version_info = load_version_info()
     except FileNotFoundError:
-        report("version_info.json found")
+        report("version_info.json not found")
         version_info = {}
 
     ##############################################################################

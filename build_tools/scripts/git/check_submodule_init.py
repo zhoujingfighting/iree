@@ -30,7 +30,7 @@ def run():
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    except:
+    except (subprocess.CalledProcessError, FileNotFoundError):
         return
 
     output = os.popen("git submodule status")

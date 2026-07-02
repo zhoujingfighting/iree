@@ -258,32 +258,33 @@ else:
             out.close()
 
         def testOpenFileNoKeep(self):
-            file_path = tempfile.mktemp()
-            out = Output.open_file(file_path)
-            try:
-                out.write(b"foobar")
-                self.assertTrue(Path(file_path).exists())
-            finally:
-                out.close()
-                # Didn't call keep, so should be deleted.
-            self.assertFalse(Path(file_path).exists())
-
-        def testOpenFileKeep(self):
-            file_path = tempfile.mktemp()
-            out = Output.open_file(file_path)
-            try:
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                file_path = os.path.join(tmp_dir, "output.bin")
+                out = Output.open_file(file_path)
                 try:
                     out.write(b"foobar")
-                    out.keep()
+                    self.assertTrue(Path(file_path).exists())
                 finally:
                     out.close()
                     # Didn't call keep, so should be deleted.
+                self.assertFalse(Path(file_path).exists())
 
-                with open(file_path, "rb") as f:
-                    contents = f.read()
-                    self.assertEqual(b"foobar", contents)
-            finally:
-                Path(file_path).unlink()
+        def testOpenFileKeep(self):
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                file_path = os.path.join(tmp_dir, "output.bin")
+                out = Output.open_file(file_path)
+                try:
+                    try:
+                        out.write(b"foobar")
+                        out.keep()
+                    finally:
+                        out.close()
+
+                    with open(file_path, "rb") as f:
+                        contents = f.read()
+                        self.assertEqual(b"foobar", contents)
+                finally:
+                    Path(file_path).unlink(missing_ok=True)
 
     class DlInteropTest(unittest.TestCase):
         def testContextFromSession(self):

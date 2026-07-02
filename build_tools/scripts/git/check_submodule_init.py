@@ -5,7 +5,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 import argparse
-import os
 import pathlib
 import subprocess
 import sys
@@ -33,8 +32,12 @@ def run():
     except:
         return
 
-    output = os.popen("git submodule status")
-    submodules = output.readlines()
+    result = subprocess.run(
+        ["git", "submodule", "status"],
+        capture_output=True,
+        text=True,
+    )
+    submodules = result.stdout.splitlines(keepends=True)
 
     runtime_submodules = (
         pathlib.Path(__file__)

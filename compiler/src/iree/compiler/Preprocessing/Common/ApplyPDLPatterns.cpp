@@ -11,6 +11,7 @@
 #include "iree/compiler/Dialect/Flow/IR/FlowOps.h"
 #include "iree/compiler/Dialect/Stream/IR/StreamOps.h"
 #include "iree/compiler/Dialect/Util/IR/UtilDialect.h"
+#include "iree/compiler/Utils/ShapeUtils.h"
 #include "llvm/Support/Debug.h"
 #include "llvm/Support/SourceMgr.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
@@ -38,26 +39,11 @@ namespace mlir::iree_compiler::Preprocessing {
 
 } // namespace mlir::iree_compiler::Preprocessing
 
-/// Get strides for row-major ordering of a tensor with the given `shape`.
-static SmallVector<int64_t> getStridesFromShape(ArrayRef<int64_t> shape) {
-  if (shape.empty()) {
-    return {};
-  }
-  SmallVector<int64_t> strides(shape.size(), ShapedType::kDynamic);
-  strides.back() = 1;
-  for (int i = strides.size() - 1; i > 0; --i) {
-    if (ShapedType::isDynamic(shape[i])) {
-      break;
-    }
-    strides[i - 1] = strides[i] * shape[i];
-  }
-  return strides;
-}
-
 // Get the `memref` type for a `tensor` type.
 static MemRefType getMemRefTypeFor(MLIRContext *context,
                                    RankedTensorType tensorType) {
-  SmallVector<int64_t> strides = getStridesFromShape(tensorType.getShape());
+  SmallVector<int64_t> strides =
+      iree_compiler::getStridesFromShape(tensorType.getShape());
   MemRefLayoutAttrInterface layoutAttr =
       StridedLayoutAttr::get(context,
                              /*offset=*/ShapedType::kDynamic, strides);

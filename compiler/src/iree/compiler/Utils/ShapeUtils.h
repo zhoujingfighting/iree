@@ -36,6 +36,11 @@ bool compareMixedShapesEqualExceptLast(ShapedType lhsType,
 /// Helper to check whether 'from' is castable to the target ranked tensor type.
 bool isCastableToTensorType(Type from, RankedTensorType to);
 
+/// Computes row-major strides for a tensor with the given |shape|.
+/// Dynamic dimensions (ShapedType::kDynamic) cause all higher strides to also
+/// be dynamic.
+SmallVector<int64_t> getStridesFromShape(ArrayRef<int64_t> shape);
+
 } // namespace mlir::iree_compiler
 
 #endif // IREE_COMPILER_UTILS_SHAPEUTILS_H_

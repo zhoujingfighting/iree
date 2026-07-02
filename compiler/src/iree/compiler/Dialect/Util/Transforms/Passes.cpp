@@ -6,7 +6,15 @@
 
 #include "iree/compiler/Dialect/Util/Transforms/Passes.h"
 
+#include "iree/compiler/Dialect/Util/IR/UtilOps.h"
+#include "iree/compiler/Utils/PassUtils.h"
+#include "mlir/Dialect/Func/IR/FuncOps.h"
+#include "mlir/Transforms/Passes.h"
+
 namespace mlir::iree_compiler::IREE::Util {
+
+using FunctionLikeNest =
+    MultiOpNest<func::FuncOp, IREE::Util::InitializerOp, IREE::Util::FuncOp>;
 
 namespace {
 #define GEN_PASS_REGISTRATION
@@ -16,6 +24,21 @@ namespace {
 void registerUtilPasses() {
   // Generated.
   registerPasses();
+}
+
+void addCleanupPatterns(OpPassManager &passManager,
+                        std::function<std::unique_ptr<Pass>()> canonicalizer) {
+  if (!canonicalizer) {
+    canonicalizer = mlir::createCanonicalizerPass;
+  }
+  FunctionLikeNest(passManager)
+      .addPass(std::move(canonicalizer))
+      .addPass(mlir::createCSEPass)
+      .addPass(IREE::Util::createSimplifyGlobalAccessesPass)
+      .addPass(IREE::Util::createApplyPatternsPass);
+
+  passManager.addPass(IREE::Util::createFoldGlobalsPass());
+  passManager.addPass(IREE::Util::createFuseGlobalsPass());
 }
 
 } // namespace mlir::iree_compiler::IREE::Util

@@ -43,7 +43,7 @@ static bool iree_task_sysctlbyname_int64(const char* name, int64_t* out_value) {
 static bool iree_task_sysctlbyname_perflevel_int32(int level, const char* key,
                                                    int32_t* out_value) {
   char name[64];
-  sprintf(name, "hw.perflevel%d.%s", level, key);
+  snprintf(name, sizeof(name), "hw.perflevel%d.%s", level, key);
   return iree_task_sysctlbyname_int32(name, out_value);
 }
 

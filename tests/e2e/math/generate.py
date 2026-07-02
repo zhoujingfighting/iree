@@ -41,13 +41,13 @@ def evaluate_unary_float_op(op, x):
         return float(round(x))
     if op == "rsqrt":
         return x**-0.5
-    return float(eval(f"math.{op}({x})"))
+    return float(getattr(math, op)(x))
 
 
 def evaluate_binary_float_op(op, x, y):
     if op == "powf" or op == "fpowi":
         return 0.0 if x == 0 else math.pow(x, y)
-    return float(eval(f"math.{op}({x}, {y})"))
+    return float(getattr(math, op)(x, y))
 
 
 def generate_unary_float_op(op, type, atol, rtol, input_values):

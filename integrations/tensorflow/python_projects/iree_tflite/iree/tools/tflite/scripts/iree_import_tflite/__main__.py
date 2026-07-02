@@ -61,8 +61,8 @@ def main():
             logging.warning(
                 f"Found tensorflow version {tf_version}. Versions of tensorflow<=2.18.0 have known compatibility issues with TOSA v1.0. Consider using a newer tensorflow version or iree-base-compiler<=3.1.0"
             )
-    except:
-        pass
+    except Exception as e:
+        logging.debug(f"Could not check tensorflow version compatibility: {e}")
 
     tflite_to_tosa(
         flatbuffer=args.flatbuffer,

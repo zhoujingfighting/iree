@@ -174,7 +174,7 @@ class VmTest(unittest.TestCase):
             print("on_destroy callback")
             try:
                 os.unlink(vmfb_file_path)
-            except:
+            except OSError:
                 print("exception while unlinking mapped file")
                 traceback.print_exc(file=sys.stdout)
                 raise

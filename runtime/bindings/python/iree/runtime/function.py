@@ -72,7 +72,7 @@ class Invocation:
             return ""
         try:
             vm_repr = f"{self.current_return_index}@{self.current_return_list}"
-        except:
+        except Exception:
             vm_repr = "<error printing list item>"
         return f"{vm_repr} with description {self.current_desc}"
 

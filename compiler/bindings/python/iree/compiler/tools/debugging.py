@@ -152,7 +152,7 @@ class TempFileSaver:
     def current():
         try:
             return _get_temp_file_saver_stack()[-1]
-        except KeyError:
+        except (IndexError, KeyError):
             raise RuntimeError("No current TempFileSaver")
 
     def alloc_optional(

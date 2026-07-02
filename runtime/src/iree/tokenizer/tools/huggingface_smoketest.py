@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import re
 import subprocess
@@ -168,8 +169,8 @@ def load_hf_tokenizer(model_name: str) -> tuple:
         tokenizer = tokenizers.Tokenizer.from_file(tokenizer_path)
         tokenizer.no_padding()
         return tokenizer, True
-    except Exception:
-        pass
+    except Exception as e:
+        logging.debug(f"Fast tokenizer load failed for {model_name}: {e}")
 
     # Fall back to transformers (handles vocab.txt, spiece.model, etc.).
     AutoTokenizer = _get_auto_tokenizer()
@@ -881,7 +882,8 @@ def generator_added_tokens(
         else:
             added_tokens = list(tokenizer.added_tokens_encoder.keys())
             added_tokens.extend(tokenizer.all_special_tokens)
-    except Exception:
+    except Exception as e:
+        logging.debug(f"Could not retrieve added tokens, using defaults: {e}")
         added_tokens = ["<s>", "</s>", "<unk>", "<pad>", "<mask>", "[CLS]", "[SEP]"]
 
     all_tokens = list(set(added_tokens))

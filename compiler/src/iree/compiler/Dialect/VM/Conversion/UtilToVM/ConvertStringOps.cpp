@@ -7,6 +7,7 @@
 #include "iree/compiler/Dialect/Util/IR/UtilOps.h"
 #include "iree/compiler/Dialect/Util/IR/UtilTypes.h"
 #include "iree/compiler/Dialect/VM/Conversion/BuiltinRegistry.h"
+#include "iree/compiler/Dialect/VM/Conversion/ImportUtils.h"
 #include "iree/compiler/Dialect/VM/Conversion/TypeConverter.h"
 #include "iree/compiler/Dialect/VM/IR/VMOps.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
@@ -19,14 +20,6 @@
 namespace mlir::iree_compiler {
 
 namespace {
-
-static Value castToI64(Value value, OpBuilder &builder) {
-  if (value.getType().isInteger(64)) {
-    return value;
-  }
-  return builder.createOrFold<IREE::VM::ExtI32I64UOp>(
-      value.getLoc(), builder.getI64Type(), value);
-}
 
 static constexpr const char kItoaBuiltinName[] = "__iree_string_itoa_u64";
 

@@ -63,6 +63,15 @@ std::optional<SmallVector<Value>> rewriteAttrToOperands(Location loc,
                                                         OpBuilder &builder);
 } // namespace detail
 
+// Casts |value| to i32 using VM::TruncI64I32Op if not already i32.
+Value castToI32(Value value, OpBuilder &builder);
+
+// Casts |value| to i64 using VM::ExtI32I64UOp if not already i64.
+Value castToI64(Value value, OpBuilder &builder);
+
+// Casts |value| to index using arith::IndexCastOp if not already index.
+Value castToIndex(Value value, OpBuilder &builder);
+
 // Casts |value| to |targetType| ala static_cast for when the declared type
 // differs from the type provided by the input dialect.
 Value castToImportType(Value value, Type targetType, OpBuilder &builder);

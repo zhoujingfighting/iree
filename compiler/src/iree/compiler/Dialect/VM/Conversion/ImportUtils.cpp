@@ -109,6 +109,30 @@ LogicalResult appendImportModule(StringRef importModuleSrc,
   return success();
 }
 
+Value castToI32(Value value, OpBuilder &builder) {
+  if (value.getType().isInteger(32)) {
+    return value;
+  }
+  return builder.createOrFold<IREE::VM::TruncI64I32Op>(
+      value.getLoc(), builder.getI32Type(), value);
+}
+
+Value castToI64(Value value, OpBuilder &builder) {
+  if (value.getType().isInteger(64)) {
+    return value;
+  }
+  return builder.createOrFold<IREE::VM::ExtI32I64UOp>(
+      value.getLoc(), builder.getI64Type(), value);
+}
+
+Value castToIndex(Value value, OpBuilder &builder) {
+  if (value.getType().isIndex()) {
+    return value;
+  }
+  return builder.createOrFold<arith::IndexCastOp>(
+      value.getLoc(), builder.getIndexType(), value);
+}
+
 Value castToImportType(Value value, Type targetType, OpBuilder &builder) {
   auto sourceType = value.getType();
   if (sourceType == targetType) {

@@ -1617,4 +1617,29 @@ bool isaTransposeOpInterface(linalg::LinalgOp linalgOp) {
   return llvm::hasSingleElement(linalgOp.getBlock()->getOperations());
 }
 
+Value createTransposeInit(OpBuilder &builder, Value source,
+                          ArrayRef<int64_t> perm) {
+  SmallVector<OpFoldResult> mixedSizes =
+      tensor::getMixedSizes(builder, source.getLoc(), source);
+  applyPermutationToVector(mixedSizes, perm);
+  Type elemType = cast<RankedTensorType>(source.getType()).getElementType();
+  return tensor::EmptyOp::create(builder, source.getLoc(), mixedSizes, elemType)
+      .getResult();
+}
+
+Value createTranspose(OpBuilder &builder, Value source,
+                      ArrayRef<int64_t> perm) {
+  if (auto empty = source.getDefiningOp<tensor::EmptyOp>()) {
+    Type elementType = empty.getType().getElementType();
+    SmallVector<OpFoldResult> mixedSizes = empty.getMixedSizes();
+    applyPermutationToVector(mixedSizes, perm);
+    return tensor::EmptyOp::create(builder, empty.getLoc(), mixedSizes,
+                                   elementType);
+  }
+  Value empty = createTransposeInit(builder, source, perm);
+  return linalg::TransposeOp::create(builder, source.getLoc(), source, empty,
+                                     perm)
+      ->getResult(0);
+}
+
 } // namespace mlir::iree_compiler::IREE::LinalgExt

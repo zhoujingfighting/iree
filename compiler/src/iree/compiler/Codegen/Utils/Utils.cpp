@@ -17,6 +17,7 @@
 #include "iree/compiler/Dialect/HAL/IR/HALTypes.h"
 #include "iree/compiler/Dialect/LinalgExt/IR/LinalgExtDialect.h"
 #include "iree/compiler/Dialect/TensorExt/IR/TensorExtOps.h"
+#include "iree/compiler/Utils/ShapeUtils.h"
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/TypeSwitch.h"
@@ -1229,22 +1230,6 @@ getSourceSubspanMemref(TypedValue<MemRefType> buffer) {
     }
   }
   return std::nullopt;
-}
-
-/// Get strides for row-major ordering of a tensor with the given `shape`.
-static SmallVector<int64_t> getStridesFromShape(ArrayRef<int64_t> shape) {
-  if (shape.empty()) {
-    return {};
-  }
-  SmallVector<int64_t> strides(shape.size(), ShapedType::kDynamic);
-  strides.back() = 1;
-  for (int i = strides.size() - 1; i > 0; --i) {
-    if (ShapedType::isDynamic(shape[i])) {
-      break;
-    }
-    strides[i - 1] = strides[i] * shape[i];
-  }
-  return strides;
 }
 
 Value findOrCreateSubspanBuffer(

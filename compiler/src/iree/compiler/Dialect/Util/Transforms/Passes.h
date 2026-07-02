@@ -8,6 +8,7 @@
 #define IREE_COMPILER_DIALECT_IREE_TRANSFORMS_PASSES_H_
 
 #include <optional>
+#include "iree/compiler/Utils/PassUtils.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/Pass/Pass.h"
 #include "mlir/Pass/PassManager.h"
@@ -84,6 +85,20 @@ void registerUtilPasses();
 /// inlining on the given operation. Can be called from any pass to perform
 /// conversion hoisting without a separate pass pipeline step.
 LogicalResult eliminateHoistableConversions(Operation *op);
+
+/// Adds the standard set of cleanup passes used throughout IREE pipelines.
+///
+/// This adds: Canonicalize + CSE + SimplifyGlobalAccesses + ApplyPatterns
+/// (nested in FunctionLikeNest), then FoldGlobals + FuseGlobals at the
+/// module level. |canonicalizer| controls which canonicalize pass to use
+/// (defaults to mlir::createCanonicalizerPass).
+///
+/// Callers that need pipeline-specific extras (e.g. IPO, OptimizeIntArithmetic,
+/// or VM-specific passes) should call this and add their own passes
+/// before/after.
+void addCleanupPatterns(
+    OpPassManager &passManager,
+    std::function<std::unique_ptr<Pass>()> canonicalizer = nullptr);
 
 } // namespace mlir::iree_compiler::IREE::Util
 

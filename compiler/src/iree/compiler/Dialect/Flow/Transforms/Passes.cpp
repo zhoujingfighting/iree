@@ -91,23 +91,12 @@ using FunctionLikeNest =
 //===----------------------------------------------------------------------===//
 
 static void addCleanupPatterns(OpPassManager &passManager) {
+  // Simplify integer arithmetic before the standard cleanup.
   FunctionLikeNest(passManager)
-      // Simplify integer arithmetic.
-      .addPass(IREE::Util::createOptimizeIntArithmeticPass)
-      // Standard MLIR cleanup.
-      .addPass(IREE::Flow::createCanonicalizePass)
-      .addPass(mlir::createCSEPass)
+      .addPass(IREE::Util::createOptimizeIntArithmeticPass);
 
-      // Simplify util.global accesses; this can help with data flow tracking as
-      // redundant store-loads are removed.
-      .addPass(IREE::Util::createSimplifyGlobalAccessesPass)
-
-      // Aggressive cleanup.
-      .addPass(IREE::Util::createApplyPatternsPass);
-
-  // Cleanup and canonicalization of util.global (and other util ops).
-  passManager.addPass(IREE::Util::createFoldGlobalsPass());
-  passManager.addPass(IREE::Util::createFuseGlobalsPass());
+  IREE::Util::addCleanupPatterns(passManager,
+                                 IREE::Flow::createCanonicalizePass);
 
   // Large IPO pass. Note that this can introduce a significant amount of
   // duplication/inlined constants and we'll want to ensure we're running

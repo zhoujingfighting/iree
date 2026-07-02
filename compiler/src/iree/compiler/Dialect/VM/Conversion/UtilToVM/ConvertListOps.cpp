@@ -6,6 +6,7 @@
 
 #include "iree/compiler/Dialect/Util/IR/UtilOps.h"
 #include "iree/compiler/Dialect/Util/IR/UtilTypes.h"
+#include "iree/compiler/Dialect/VM/Conversion/ImportUtils.h"
 #include "iree/compiler/Dialect/VM/Conversion/TypeConverter.h"
 #include "iree/compiler/Dialect/VM/IR/VMOps.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
@@ -18,22 +19,6 @@
 namespace mlir::iree_compiler {
 
 namespace {
-
-static Value castToI32(Value value, OpBuilder &builder) {
-  if (value.getType().isInteger(32)) {
-    return value;
-  }
-  return builder.createOrFold<IREE::VM::TruncI64I32Op>(
-      value.getLoc(), builder.getI32Type(), value);
-}
-
-static Value castToIndex(Value value, OpBuilder &builder) {
-  if (value.getType().isIndex()) {
-    return value;
-  }
-  return builder.createOrFold<arith::IndexCastOp>(
-      value.getLoc(), builder.getIndexType(), value);
-}
 
 class ListCreateOpConversion
     : public OpConversionPattern<IREE::Util::ListCreateOp> {
